@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- SEO & Meta Indexing -->
+  <title>La Taberna – Cafetería & Restaurante en Dolores Hidalgo</title>
+  <meta name="description" content="La Taberna: tu espacio para disfrutar alimentos, botanas, postres, bebidas calientes, frappés, malteadas y más en Dolores Hidalgo, Guanajuato." />
+  <meta name="keywords" content="cafetería, restaurante, La Taberna, Dolores Hidalgo, Guanajuato, frappés, malteadas, postres, botanas, quesadillas, té" />
+  <meta name="author" content="La Taberna" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#1A0A00" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="La Taberna – Cafetería & Restaurante" />
+  <meta property="og:description" content="Alimentos, botanas, postres, bebidas y más. Visítanos en Dolores Hidalgo." />
+  <meta property="og:locale" content="es_MX" />
+  <meta property="og:site_name" content="La Taberna" />
+
+  <!-- Canonical -->
+  <link rel="canonical" href="https://lataberna.mx/" />
+
+  <!-- Preconnect para fuentes (performance) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" />
+  </noscript>
+
+  <!-- Cache control via meta (complemento al servidor) -->
+  <meta http-equiv="Cache-Control" content="max-age=86400, must-revalidate" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ══════════════════════════════════
+       NAVBAR
+  ══════════════════════════════════ -->
+  <header class="navbar" role="banner">
+    <div class="navbar__logo">
+      <span class="navbar__logo-icon">⚜</span>
+      <span class="navbar__logo-text">La Taberna</span>
+    </div>
+    <nav class="navbar__nav" role="navigation" aria-label="Menú principal">
+      <button class="nav-btn active" data-section="inicio" aria-current="page">
+        <span class="nav-btn__icon">🏠</span> Inicio
+      </button>
+      <button class="nav-btn" data-section="pedidos">
+        <span class="nav-btn__icon">📋</span> Pedidos
+      </button>
+      <button class="nav-btn" data-section="contacto">
+        <span class="nav-btn__icon">📍</span> Contacto
+      </button>
+    </nav>
+    <button class="hamburger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
+
+  <!-- Mobile menu overlay -->
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menú móvil">
+    <button class="mobile-menu__close" aria-label="Cerrar menú">✕</button>
+    <nav>
+      <button class="nav-btn active" data-section="inicio" data-mobile="true">🏠 Inicio</button>
+      <button class="nav-btn" data-section="pedidos" data-mobile="true">📋 Pedidos</button>
+      <button class="nav-btn" data-section="contacto" data-mobile="true">📍 Contacto</button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════════════
+       SECCIÓN INICIO
+  ══════════════════════════════════ -->
+  <main>
+    <section id="inicio" class="section section--active" aria-labelledby="inicio-heading">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero__ornament" aria-hidden="true">— ⚜ —</div>
+        <h1 class="hero__title" id="inicio-heading">La Taberna</h1>
+        <p class="hero__subtitle">Cafetería &amp; Restaurante</p>
+        <p class="hero__tagline">Sabores que permanecen, momentos que no se olvidan</p>
+        <div class="hero__divider" aria-hidden="true"></div>
+      </div>
+
+      <!-- Grid de categorías -->
+      <div class="menu-grid" role="list">
+
+        <!-- Alimentos -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🍔</span>
+            <h2 class="menu-card__title">Alimentos</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Quesadillas</li>
+            <li>Sandwich</li>
+            <li>Mini Pizza</li>
+            <li>Nuggets de Pollo</li>
+            <li>Flautas 4 pz</li>
+            <li>Chilaquiles</li>
+          </ul>
+        </article>
+
+        <!-- Botanas -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🥣</span>
+            <h2 class="menu-card__title">Botanas</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Papas a la francesa</li>
+            <li>Nachos</li>
+            <li>Churritos</li>
+            <li>Palomitas</li>
+            <li>Cacahuates preparados</li>
+            <li>Cueritos</li>
+            <li>Banderillas</li>
+            <li>Dedos de queso</li>
+            <li>Salchipapas</li>
+            <li>Maruchan</li>
+          </ul>
+        </article>
+
+        <!-- Postres -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🍰</span>
+            <h2 class="menu-card__title">Postres</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Carlota</li>
+            <li>Brownie con helado</li>
+            <li>Pastel</li>
+            <li>Galletas</li>
+            <li>Pay de Queso</li>
+            <li>Tarta de Manzana</li>
+            <li>Nieve</li>
+          </ul>
+        </article>
+
+        <!-- Bebidas Calientes -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">☕</span>
+            <h2 class="menu-card__title">Bebidas Calientes</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Café Americano</li>
+            <li>Capuchino</li>
+            <li>Café con leche</li>
+            <li>Chocolate Caliente</li>
+          </ul>
+        </article>
+
+        <!-- Té -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🫖</span>
+            <h2 class="menu-card__title">Té</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Té de Chai</li>
+            <li>Té de Manzanilla</li>
+            <li>Té de Frutos Rojos</li>
+            <li>Té de Hierbabuena</li>
+            <li>Té de Cúrcuma</li>
+            <li>Té de Limón</li>
+          </ul>
+        </article>
+
+        <!-- Frappés y Malteadas -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🥤</span>
+            <h2 class="menu-card__title">Frappés y Malteadas</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Chocolate</li>
+            <li>Fresa</li>
+            <li>Vainilla</li>
+            <li>Oreo</li>
+            <li>Matcha</li>
+            <li>Capuchino</li>
+            <li>Mokachino</li>
+          </ul>
+        </article>
+
+        <!-- Chocomilk -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">🥛</span>
+            <h2 class="menu-card__title">Chocomilk</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Chocolate</li>
+            <li>Fresa</li>
+            <li>Vainilla</li>
+            <li>Capuchino</li>
+            <li>Nescafé</li>
+            <li>Coco</li>
+          </ul>
+        </article>
+
+        <!-- Refrescantes -->
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__header">
+            <span class="menu-card__emoji" aria-hidden="true">💧</span>
+            <h2 class="menu-card__title">Refrescantes</h2>
+          </div>
+          <ul class="menu-card__list">
+            <li>Sodas Italianas</li>
+            <li>Limonadas</li>
+            <li>Agua fresca</li>
+            <li>Jarra Agua / Limonada</li>
+            <li>Refrescos <em>(pregunta por los sabores disponibles)</em></li>
+          </ul>
+        </article>
+
+      </div><!-- /menu-grid -->
+    </section>
+
+    <!-- ══════════════════════════════════
+         SECCIÓN PEDIDOS
+    ══════════════════════════════════ -->
+    <section id="pedidos" class="section" aria-labelledby="pedidos-heading">
+      <div class="section-header">
+        <div class="section-header__ornament" aria-hidden="true">— ⚜ —</div>
+        <h2 class="section-header__title" id="pedidos-heading">Hacer un Pedido</h2>
+        <p class="section-header__sub">Elige tus productos y te lo llevamos</p>
+      </div>
+
+      <form id="order-form" class="order-form" novalidate aria-label="Formulario de pedido">
+
+        <!-- Datos del cliente -->
+        <fieldset class="form-fieldset">
+          <legend class="form-fieldset__legend">Tus datos</legend>
+
+          <div class="form-group">
+            <label class="form-label" for="client-name">
+              Nombre completo <span class="form-required" aria-label="requerido">*</span>
+            </label>
+            <input
+              class="form-input"
+              type="text"
+              id="client-name"
+              name="client_name"
+              placeholder="¿Cómo te llamas?"
+              required
+              autocomplete="name"
+              aria-describedby="client-name-error"
+            />
+            <span class="form-error" id="client-name-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="client-location">
+              Ubicación / Dirección de entrega <span class="form-required" aria-label="requerido">*</span>
+            </label>
+            <input
+              class="form-input"
+              type="text"
+              id="client-location"
+              name="client_location"
+              placeholder="Calle, número, colonia…"
+              required
+              autocomplete="street-address"
+              aria-describedby="client-location-error"
+            />
+            <span class="form-error" id="client-location-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="client-photo">
+              Foto del lugar de entrega <span class="form-required" aria-label="requerido">*</span>
+            </label>
+            <div class="file-upload" id="file-upload-zone" role="button" tabindex="0" aria-describedby="client-photo-error photo-hint">
+              <input
+                class="file-upload__input"
+                type="file"
+                id="client-photo"
+                name="client_photo"
+                accept="image/*"
+                required
+                aria-label="Subir foto del lugar"
+              />
+              <div class="file-upload__label">
+                <span class="file-upload__icon" aria-hidden="true">📸</span>
+                <span class="file-upload__text">Toca para subir tu foto</span>
+                <span class="file-upload__hint" id="photo-hint">JPG, PNG o WEBP • Máx. 10 MB</span>
+              </div>
+              <div class="file-upload__preview" id="photo-preview" aria-live="polite"></div>
+            </div>
+            <span class="form-error" id="client-photo-error" role="alert"></span>
+          </div>
+        </fieldset>
+
+        <!-- Productos -->
+        <fieldset class="form-fieldset" id="products-fieldset">
+          <legend class="form-fieldset__legend">Elige tus productos</legend>
+          <p class="form-note">Debes seleccionar al menos un producto para continuar.</p>
+
+          <!-- Se generan por JS -->
+          <div class="products-grid" id="products-grid" role="group" aria-label="Catálogo de productos"></div>
+          <span class="form-error" id="products-error" role="alert"></span>
+        </fieldset>
+
+        <!-- Resumen -->
+        <div class="order-summary" aria-live="polite" aria-label="Resumen del pedido">
+          <div class="order-summary__header">
+            <span class="order-summary__icon" aria-hidden="true">🧾</span>
+            <h3 class="order-summary__title">Resumen del pedido</h3>
+          </div>
+          <ul class="order-summary__list" id="summary-list">
+            <li class="order-summary__empty">Ningún producto seleccionado aún</li>
+          </ul>
+          <div class="order-summary__total">
+            <span>Total a pagar</span>
+            <span id="total-price" class="order-summary__amount">$0.00</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submit-btn">
+          <span>Enviar pedido</span>
+          <span class="btn-primary__icon" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <!-- Modal de confirmación -->
+      <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <div class="modal__box">
+          <div class="modal__icon" aria-hidden="true">✅</div>
+          <h3 class="modal__title" id="modal-title">¡Pedido recibido!</h3>
+          <p class="modal__body" id="modal-body"></p>
+          <button class="btn-primary" id="modal-close">Aceptar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════
+         SECCIÓN CONTACTO
+    ══════════════════════════════════ -->
+    <section id="contacto" class="section" aria-labelledby="contacto-heading">
+      <div class="section-header">
+        <div class="section-header__ornament" aria-hidden="true">— ⚜ —</div>
+        <h2 class="section-header__title" id="contacto-heading">Contáctanos</h2>
+        <p class="section-header__sub">Estamos para servirte</p>
+      </div>
+
+      <div class="contact-grid">
+        <div class="contact-card">
+          <h3 class="contact-card__title">
+            <span aria-hidden="true">📞</span> Teléfono
+          </h3>
+          <a class="contact-card__link" href="tel:+524181234567" aria-label="Llamar a La Taberna">
+            (418) 123-4567
+          </a>
+          <p class="contact-card__note">Lunes a domingo · 8:00 – 22:00 hrs</p>
+        </div>
+
+        <div class="contact-card">
+          <h3 class="contact-card__title">
+            <span aria-hidden="true">📍</span> Encuéntranos
+          </h3>
+          <p class="contact-card__address">Cafetería La Taberna<br />Dolores Hidalgo, Guanajuato</p>
+        </div>
+      </div>
+
+      <div class="map-wrapper">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d930.2200316236041!2d-100.9349809!3d21.1571683!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x842b3f078c061bdb%3A0x21a6883af6a55762!2sCafeter%C3%ADa%20La%20Taberna!5e0!3m2!1ses-419!2smx!4v1782623940461!5m2!1ses-419!2smx"
+          width="100%"
+          height="420"
+          style="border:0;"
+          allowfullscreen
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+          title="Ubicación de La Taberna en Google Maps"
+          aria-label="Mapa de ubicación de La Taberna"
+        ></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer" role="contentinfo">
+    <div class="footer__inner">
+      <span class="footer__logo">⚜ La Taberna</span>
+      <p class="footer__copy">© <span id="current-year"></span> La Taberna · Dolores Hidalgo, Gto.</p>
+    </div>
+  </footer>
+
+  <script src="mains.js" defer></script>
+</body>
+</html>
