@@ -480,7 +480,25 @@ async function init() {
     console.error('Error cargando productos:', err);
     productsGrid.innerHTML = '<p style="color:var(--c-error)">No se pudo cargar el catálogo. Recarga la página.</p>';
   }
+} 
+
+/* ═══════════════════════════════════════════════════
+   WHATSAPP — enlace directo al hacer click en el número
+   ═══════════════════════════════════════════════════ */
+const WHATSAPP_NUMBER = '524181234567'; // Código de país + número, sin signos ni espacios
+const WHATSAPP_MESSAGE = 'Hola, me gustaría hacer un pedido en La Taberna 😊';
+
+function initWhatsAppLink() {
+  const phoneLink = document.querySelector('.contact-card__link[href^="tel:"]');
+  if (!phoneLink) return;
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
+  phoneLink.setAttribute('href', url);
+  phoneLink.setAttribute('target', '_blank');
+  phoneLink.setAttribute('rel', 'noopener noreferrer');
+  phoneLink.setAttribute('aria-label', 'Escribir a La Taberna por WhatsApp');
 }
 
 // Ejecutar al cargar el DOM (el script tiene defer)
 init();
+initWhatsAppLink();
