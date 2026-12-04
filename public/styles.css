@@ -885,6 +885,107 @@ a { color: inherit; text-decoration: none; }
 .map-wrapper iframe { display: block; }
 
 /* ═══════════════════════════════════════════════════
+   INTEGRACIÓN APIBANCO — reutiliza tokens del sitio
+   ═══════════════════════════════════════════════════ */
+.bank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  max-width: 1100px;
+  margin: 0 auto 20px;
+}
+
+.bank-card {
+  max-width: 1100px;
+  margin: 0 auto 18px;
+  padding: clamp(18px, 3vw, 26px);
+  background: linear-gradient(145deg, var(--c-surface), var(--c-surface2));
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.bank-grid .bank-card { width: 100%; margin: 0; }
+.bank-card h3 { color: var(--c-cream); font-family: var(--ff-display); font-size: 1.2rem; }
+.bank-card__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.bank-muted { margin-top: 8px; color: var(--c-muted); font-size: .88rem; }
+.bank-badge, .bank-environment, .bank-http-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  color: var(--c-muted);
+  font-size: .75rem;
+  white-space: nowrap;
+}
+.bank-badge[data-state="connected"] { color: var(--c-success); border-color: rgba(76,175,112,.45); }
+.bank-badge[data-state="unavailable"], .bank-badge[data-state="error"], .bank-badge[data-state="timeout"] { color: var(--c-error); border-color: rgba(217,79,79,.45); }
+.bank-badge[data-state="auth"] { color: var(--c-gold-lt); border-color: var(--c-gold-dim); }
+.bank-environment { color: var(--c-gold-lt); background: rgba(200,150,12,.1); letter-spacing: .08em; }
+.bank-button { margin-top: 16px; width: fit-content; }
+.bank-form, .bank-tools { display: grid; gap: 14px; margin-top: 16px; }
+.bank-form--grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; }
+.bank-form label, .bank-tools label, .bank-id-fields label {
+  display: grid;
+  gap: 6px;
+  color: var(--c-gold-lt);
+  font-size: .82rem;
+}
+.bank-form input, .bank-tools input, .bank-tools select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--c-text);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.bank-form input:focus, .bank-tools input:focus, .bank-tools select:focus { border-color: var(--c-gold); outline: 2px solid rgba(200,150,12,.18); }
+.bank-form .bank-button { margin-top: 0; }
+.bank-id-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.bank-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.bank-actions .bank-button { margin-top: 0; }
+.btn-secondary, .bank-clear {
+  padding: 11px 18px;
+  color: var(--c-gold-lt);
+  border: 1px solid var(--c-gold-dim);
+  border-radius: 999px;
+  transition: background var(--transition), border-color var(--transition);
+}
+.btn-secondary:hover, .bank-clear:hover { background: rgba(200,150,12,.1); border-color: var(--c-gold); }
+.bank-result {
+  max-height: 460px;
+  overflow: auto;
+  margin-top: 14px;
+  padding: 16px;
+  color: #e8d9bd;
+  background: #0b0601;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  font: .82rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bank-http-status[data-ok="true"] { color: var(--c-success); }
+.bank-http-status[data-ok="false"] { color: var(--c-error); }
+.bank-history { display: grid; gap: 10px; margin-top: 12px; }
+.bank-history li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--c-border); font-size: .82rem; }
+.bank-history li strong { color: var(--c-gold-lt); }
+.bank-history li span { color: var(--c-muted); text-align: right; }
+.bank-applications { margin-top: 16px; color: var(--c-text); font: .8rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bank-clear { padding: 6px 12px; font-size: .78rem; }
+#apibanco button:disabled { opacity: .55; cursor: wait; }
+
+@media (max-width: 640px) {
+  .bank-history li { flex-direction: column; gap: 3px; }
+  .bank-history li span { text-align: left; }
+  .bank-card__heading { flex-wrap: wrap; }
+  .bank-form .bank-button, .bank-actions .bank-button { width: 100%; }
+}
+
+/* ═══════════════════════════════════════════════════
    FOOTER
    ═══════════════════════════════════════════════════ */
 .footer {

@@ -23,6 +23,9 @@ app.use(express.urlencoded({
 
 app.use(express.static(path.join(__dirname, "public")));
 
+// Backend-for-frontend de APIBANCO. La API key nunca llega al navegador.
+app.use("/api/apibanco", require("./routes/apibanco"));
+
 // =======================================
 // BASE DE DATOS TEMPORAL
 // (Después la cambiaremos por MySQL o PostgreSQL)
