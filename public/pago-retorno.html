@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Volver a La Taberna</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="hero" style="min-height:70vh;display:grid;place-content:center;text-align:center;padding:24px">
+    <div class="hero__ornament" aria-hidden="true">— ⚜ —</div>
+    <h1 class="hero__title">Autorización recibida</h1>
+    <p class="hero__tagline" id="return-message">Volviendo a La Taberna para comprobar el estado con Banco KIKE…</p>
+    <button class="btn-primary" type="button" onclick="window.close()">Cerrar esta ventana</button>
+  </main>
+  <script>
+    const sessionId = new URLSearchParams(location.search).get('paymentSessionId');
+    if (window.opener && sessionId && /^[0-9a-f-]{36}$/i.test(sessionId)) {
+      window.opener.postMessage({ type: 'taberna-payment-return', sessionId }, location.origin);
+      setTimeout(() => window.close(), 500);
+    } else {
+      document.getElementById('return-message').textContent = 'Regresa a la página del restaurante para consultar el resultado confirmado.';
+    }
+  </script>
+</body>
+</html>

@@ -60,9 +60,7 @@
       <button class="nav-btn" data-section="contacto">
         <span class="nav-btn__icon">📍</span> Contacto
       </button>
-      <button class="nav-btn" data-section="apibanco">
-        <span class="nav-btn__icon">🔗</span> APIBANCO
-      </button>
+
     </nav>
     <button class="hamburger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
       <span></span><span></span><span></span>
@@ -76,7 +74,7 @@
       <button class="nav-btn active" data-section="inicio" data-mobile="true">🏠 Inicio</button>
       <button class="nav-btn" data-section="pedidos" data-mobile="true">📋 Pedidos</button>
       <button class="nav-btn" data-section="contacto" data-mobile="true">📍 Contacto</button>
-      <button class="nav-btn" data-section="apibanco" data-mobile="true">🔗 APIBANCO</button>
+
     </nav>
   </div>
 
@@ -230,109 +228,6 @@
         </article>
 
       </div><!-- /menu-grid -->
-    </section>
-
-    <section id="apibanco" class="section" aria-labelledby="apibanco-heading">
-      <div class="section-header">
-        <div class="section-header__ornament" aria-hidden="true">— ⚜ —</div>
-        <h2 class="section-header__title" id="apibanco-heading">Integración APIBANCO</h2>
-        <p class="section-header__sub">Conexión real al entorno SANDBOX · credenciales protegidas en el servidor</p>
-      </div>
-
-      <div class="bank-grid">
-        <article class="bank-card bank-card--status">
-          <div class="bank-card__heading">
-            <h3>Estado del servicio</h3>
-            <span id="bank-status-badge" class="bank-badge" data-state="unknown">Sin comprobar</span>
-          </div>
-          <p id="bank-status-message" class="bank-muted">Comprueba la conexión HTTPS con APIBANCO.</p>
-          <p id="bank-status-time" class="bank-muted" aria-live="polite"></p>
-          <button class="btn-primary bank-button" type="button" id="bank-check-health">Comprobar conexión</button>
-        </article>
-
-        <article class="bank-card" id="bank-auth-card">
-          <h3>Sesión de APIBANCO</h3>
-          <p class="bank-muted">Usa una cuenta existente. APIBANCO valida sus permisos y roles en cada operación.</p>
-          <form id="bank-login-form" class="bank-form">
-            <label>Correo<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-            <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
-            <button class="btn-primary bank-button" type="submit">Iniciar sesión</button>
-          </form>
-          <button class="btn-secondary bank-button" type="button" id="bank-logout" hidden>Cerrar sesión</button>
-          <p id="bank-profile" class="bank-muted" aria-live="polite"></p>
-        </article>
-      </div>
-
-      <article class="bank-card bank-registration">
-        <h3>Registrar organización</h3>
-        <p class="bank-muted">Solicitud enviada al endpoint público de registro. APIBANCO asigna el estado inicial.</p>
-        <form id="bank-org-form" class="bank-form bank-form--grid">
-          <label>Organización<input name="organizationName" minlength="2" maxlength="160" required></label>
-          <label>Nombre completo (opcional)<input name="fullName" maxlength="120"></label>
-          <label>Correo<input name="email" type="email" maxlength="254" required></label>
-          <label>Contraseña (12–128 caracteres)<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
-          <button class="btn-primary bank-button" type="submit">Enviar registro</button>
-        </form>
-      </article>
-
-      <article class="bank-card">
-        <div class="bank-card__heading">
-          <div><h3>Operaciones disponibles</h3><p class="bank-muted">Las acciones administrativas requieren un rol autorizado en APIBANCO.</p></div>
-          <span class="bank-environment">SANDBOX</span>
-        </div>
-        <div class="bank-tools">
-          <label>Operación
-            <select id="bank-operation">
-              <optgroup label="Cuenta y organización">
-                <option value="me">Consultar mi perfil</option>
-                <option value="usage">Resumen de consumo de mi organización</option>
-                <option value="applications">Consultar mis aplicaciones</option>
-                <option value="createApplication">Registrar aplicación</option>
-                <option value="applicationKeys">Consultar metadatos de claves</option>
-                <option value="createKey">Crear clave Sandbox</option>
-                <option value="revokeKey">Revocar clave de mi aplicación</option>
-                <option value="ping">Validar API key configurada (ping)</option>
-              </optgroup>
-              <optgroup label="Administración de plataforma">
-                <option value="adminOrganizations">Consultar organizaciones</option>
-                <option value="adminUsers">Consultar usuarios</option>
-                <option value="adminUser">Consultar usuario por ID</option>
-                <option value="adminRoles">Consultar roles</option>
-                <option value="adminAudit">Consultar auditoría</option>
-                <option value="adminUsage">Consumo global y solicitudes</option>
-                <option value="adminOrgApps">Aplicaciones de organización</option>
-                <option value="adminOrgDecision">Cambiar estado de organización</option>
-                <option value="adminOrgAccess">Cambiar acceso API de organización</option>
-                <option value="adminAppAccess">Cambiar acceso API de aplicación</option>
-                <option value="adminRevokeKey">Revocar clave de organización</option>
-                <option value="adminUserRole">Actualizar rol de usuario</option>
-                <option value="adminUserStatus">Activar o desactivar usuario</option>
-              </optgroup>
-            </select>
-          </label>
-          <div id="bank-id-fields" class="bank-id-fields" hidden>
-            <label id="bank-id-label">Identificador<input id="bank-id" autocomplete="off" spellcheck="false"></label>
-            <label id="bank-id2-label" hidden>Segundo identificador<input id="bank-id2" autocomplete="off" spellcheck="false"></label>
-            <label id="bank-id3-label" hidden>Tercer identificador<input id="bank-id3" autocomplete="off" spellcheck="false"></label>
-          </div>
-          <label id="bank-payload-label" hidden>Cuerpo JSON conforme al contrato<input id="bank-payload" type="text" autocomplete="off" spellcheck="false"></label>
-          <div class="bank-actions">
-            <button class="btn-primary bank-button" id="bank-run-operation" type="button">Ejecutar operación</button>
-            <button class="btn-secondary bank-button" id="bank-refresh-apps" type="button">Actualizar aplicaciones</button>
-          </div>
-        </div>
-        <div id="bank-applications" class="bank-applications" aria-live="polite"></div>
-      </article>
-
-      <article class="bank-card">
-        <div class="bank-card__heading"><h3>Resultado de solicitudes</h3><span id="bank-http-status" class="bank-http-status">—</span></div>
-        <pre id="bank-result" class="bank-result" aria-live="polite">Las respuestas de APIBANCO aparecerán aquí.</pre>
-      </article>
-
-      <article class="bank-card">
-        <div class="bank-card__heading"><h3>Historial de esta sesión</h3><button class="bank-clear" type="button" id="bank-clear-history">Limpiar</button></div>
-        <ol id="bank-history" class="bank-history"><li class="bank-muted">Aún no hay operaciones.</li></ol>
-      </article>
     </section>
 
     <!-- ══════════════════════════════════
@@ -511,6 +406,5 @@
   </footer>
 
   <script src="mains.js" defer></script>
-  <script src="apibanco.js" defer></script>
 </body>
 </html>

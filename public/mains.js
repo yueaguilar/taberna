@@ -111,12 +111,12 @@ const Cache = {
 async function loadProducts() {
   const cached = Cache.get();
   if (cached) return cached;
-
-  // Simula latencia de red (reemplaza con fetch real si hay API)
-  await new Promise(resolve => setTimeout(resolve, 0));
-
-  Cache.set(MENU_DATA);
-  return MENU_DATA;
+  const response = await fetch('/menu', { headers: { accept: 'application/json' } });
+  if (!response.ok) throw new Error('No fue posible cargar el menú actual.');
+  const menu = await response.json();
+  const products = menu.map(item => ({ id:item.id, name:item.nombre, cat:item.categoria, price:Number(item.precio) }));
+  Cache.set(products);
+  return products;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -356,15 +356,11 @@ try {
 
     for (const [, item] of orderMap) {
 
-        productos.push({
-            nombre: item.name,
-            cantidad: item.qty,
-            precio: item.price,
-            categoria: item.cat
-        });
+        productos.push({ id:item.id, cantidad:item.qty });
 
     }
 
+    const paymentWindow = window.open('about:blank', '_blank');
     const imagen = photoPreview.querySelector("img");
 
     const pedido = {
@@ -401,14 +397,20 @@ try {
 
     const datos = await respuesta.json();
 
-    console.log("Pedido guardado:", datos);
-
-    modalBody.textContent =
-        `¡Gracias ${pedido.cliente}! Tu pedido fue recibido correctamente.`;
-
+    const paymentResponse = await fetch(`/api/pagos/${datos.id}`, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Order-Access-Token':datos.orderAccessToken } });
+    if (!paymentResponse.ok) throw new Error((await paymentResponse.json()).error || 'No fue posible iniciar el pago.');
+    const payment = await paymentResponse.json();
+    modalBody.textContent = payment.paymentStatus==='PAID'
+      ? `Pago confirmado por Banco KIKE. Pedido #${datos.id} · transacción ${payment.transactionId}.`
+      : payment.paymentStatus==='REJECTED' || payment.paymentStatus==='FAILED'
+        ? `Banco KIKE no completó el pago del pedido #${datos.id}.`
+        : `Pedido #${datos.id} · Total $${(payment.totalMinor/100).toFixed(2)} MXN. Autoriza el pago en Banco KIKE; el estado se confirmará con el banco.`;
     confirmModal.hidden = false;
-
     confirmModal.focus();
+    if (paymentWindow && payment.authorizationUrl) paymentWindow.location.href = payment.authorizationUrl;
+    else if(payment.authorizationUrl) { const link=document.createElement('a'); link.href=payment.authorizationUrl; link.target='_blank'; link.rel='noopener noreferrer'; link.textContent='Abrir autorización segura de Banco KIKE'; link.className='btn-primary'; modalBody.append(document.createElement('br'),link); }
+    else if(paymentWindow) paymentWindow.close();
+    if(!['PAID','REJECTED','FAILED'].includes(payment.paymentStatus)) monitorPayment(datos.id, datos.orderAccessToken, paymentWindow);
 
 }
 catch (error) {
@@ -427,6 +429,20 @@ finally {
 }
 
 });
+
+async function monitorPayment(orderId, accessToken, paymentWindow) {
+  for (let attempt=0; attempt<120; attempt++) {
+    await new Promise(resolve=>setTimeout(resolve,3000));
+    try {
+      const response=await fetch(`/api/pagos/${orderId}`,{headers:{'X-Order-Access-Token':accessToken}});
+      if (!response.ok) continue;
+      const payment=await response.json();
+      if(payment.paymentStatus==='PAID') { modalBody.textContent=`Pago confirmado por Banco KIKE. Pedido #${orderId} · transacción ${payment.transactionId}.`; if(paymentWindow&&!paymentWindow.closed)paymentWindow.close(); return; }
+      if(['REJECTED','FAILED'].includes(payment.paymentStatus)) { modalBody.textContent=`El banco ${payment.paymentStatus==='REJECTED'?'rechazó':'no pudo completar'} el pago del pedido #${orderId}. No se registró como pagado.`; return; }
+    } catch (_) { /* el siguiente sondeo vuelve a consultar el estado */ }
+  }
+  modalBody.textContent=`El pago del pedido #${orderId} sigue sin confirmación. No se marcará como pagado hasta verificarlo con el banco.`;
+}
 
 /* ═══════════════════════════════════════════════════
    MODAL — cierre
