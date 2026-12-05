@@ -379,17 +379,26 @@
             <button type="submit" class="btn-primary bank-button" id="bank-login-submit"><span>Continuar</span></button>
           </form>
 
-          <form id="bank-verification-form" class="bank-form" hidden novalidate>
-            <p class="bank-muted" id="bank-phone-hint">Ingresa el código SMS enviado por Banco KIKE.</p>
-            <label>Código SMS
-              <input id="bank-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos" required>
-            </label>
-            <button type="submit" class="btn-primary bank-button"><span>Verificar sesión</span></button>
-            <button type="button" class="btn-secondary bank-clear" id="bank-login-back">Cambiar cuenta</button>
-          </form>
-
           <p class="bank-result" id="bank-login-result" role="status" aria-live="polite"></p>
         </article>
+
+        <dialog class="bank-verification-dialog" id="bank-verification-dialog" aria-labelledby="bank-verification-title">
+          <div class="bank-verification-dialog__content">
+            <div class="bank-card__heading">
+              <h3 id="bank-verification-title">Verificación de seguridad</h3>
+              <span class="bank-badge" data-state="auth">Código SMS</span>
+            </div>
+            <p class="bank-muted" id="bank-phone-hint">Ingresa el código SMS enviado por Banco KIKE.</p>
+            <form id="bank-verification-form" class="bank-form" novalidate>
+              <label>Código SMS
+                <input id="bank-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos" required>
+              </label>
+              <button type="submit" class="btn-primary bank-button"><span>Verificar sesión</span></button>
+              <button type="button" class="btn-secondary bank-clear" id="bank-login-back">Cambiar cuenta</button>
+            </form>
+            <p class="bank-result" id="bank-verification-result" role="status" aria-live="polite"></p>
+          </div>
+        </dialog>
 
         <article class="bank-card" id="bank-account-card" hidden>
           <div class="bank-card__heading">

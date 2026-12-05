@@ -581,9 +581,11 @@ initWhatsAppLink();
    ═══════════════════════════════════════════════════ */
 const bankLoginForm = document.getElementById('bank-login-form');
 const bankVerificationForm = document.getElementById('bank-verification-form');
+const bankVerificationDialog = document.getElementById('bank-verification-dialog');
 const bankLoginCard = document.getElementById('bank-login-card');
 const bankAccountCard = document.getElementById('bank-account-card');
 const bankLoginResult = document.getElementById('bank-login-result');
+const bankVerificationResult = document.getElementById('bank-verification-result');
 let bankLoginCredentials = null;
 
 function escapeBank(value) {
@@ -639,7 +641,8 @@ bankLoginForm?.addEventListener('submit', async event => {
     document.getElementById('bank-password').value = '';
     document.getElementById('bank-phone-hint').textContent = `Código SMS enviado a ${result.phoneHint || 'tu teléfono registrado'}.`;
     bankLoginForm.hidden = true;
-    bankVerificationForm.hidden = false;
+    bankVerificationResult.textContent = '';
+    bankVerificationDialog.showModal();
     document.getElementById('bank-code').focus();
     bankLoginResult.textContent = '';
   } catch (error) {
@@ -651,20 +654,24 @@ bankVerificationForm?.addEventListener('submit', async event => {
   event.preventDefault();
   if (!bankLoginCredentials) return;
   const code = document.getElementById('bank-code').value.trim();
-  if (!/^\d{6}$/.test(code)) { bankLoginResult.textContent = 'Ingresa el código SMS de 6 dígitos.'; return; }
-  bankLoginResult.textContent = 'Verificando código…';
+  if (!/^\d{6}$/.test(code)) { bankVerificationResult.textContent = 'Ingresa el código SMS de 6 dígitos.'; return; }
+  bankVerificationResult.textContent = 'Verificando código…';
   try {
     const session = await bankApi('/auth/login/verify', { method: 'POST', body: { ...bankLoginCredentials, code } });
-    bankLoginCredentials = null;
     document.getElementById('bank-code').value = '';
-    bankLoginResult.textContent = '';
+    bankVerificationDialog.close();
     showBankAccount(session);
-  } catch (error) { bankLoginResult.textContent = error.message; }
+  } catch (error) { bankVerificationResult.textContent = error.message; }
 });
 
 document.getElementById('bank-login-back')?.addEventListener('click', () => {
+  bankVerificationDialog.close();
+});
+
+bankVerificationDialog?.addEventListener('close', () => {
   bankLoginCredentials = null;
-  bankVerificationForm.hidden = true;
+  bankVerificationForm.reset();
+  bankVerificationResult.textContent = '';
   bankLoginForm.hidden = false;
   bankLoginResult.textContent = '';
 });
@@ -685,7 +692,7 @@ document.getElementById('bank-logout')?.addEventListener('click', async () => {
   bankLoginCard.hidden = false;
   bankAccountCard.hidden = true;
   bankLoginForm.hidden = false;
-  bankVerificationForm.hidden = true;
+  if (bankVerificationDialog.open) bankVerificationDialog.close();
   document.getElementById('bank-account').value = '';
   bankLoginResult.textContent = 'Sesión bancaria cerrada.';
 });
