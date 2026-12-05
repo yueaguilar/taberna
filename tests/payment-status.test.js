@@ -20,7 +20,9 @@ test('confirms a paid session only when transaction, amount and currency match',
 
 test('keeps non-success bank results separate from payment confirmation', () => {
   assert.equal(verifiedPaymentStatus({ status: 'rejected' }, 12500), 'REJECTED');
-  assert.equal(verifiedPaymentStatus({ status: 'expired' }, 12500), 'FAILED');
+  assert.equal(verifiedPaymentStatus({ status: 'expired' }, 12500), 'EXPIRED');
+  assert.equal(verifiedPaymentStatus({ status: 'cancelled' }, 12500), 'CANCELLED');
+  assert.equal(verifiedPaymentStatus({ status: 'authorized' }, 12500), 'AUTHORIZED');
   assert.equal(verifiedPaymentStatus({ status: 'requires_customer_authorization' }, 12500), 'PENDING');
   assert.equal(verifiedPaymentStatus({ status: 'unknown' }, 12500), 'PROCESSING');
 });

@@ -25,6 +25,19 @@
 
 <main>
 
+<section id="admin-login" class="admin-login" hidden>
+<h2>Acceso administrativo</h2>
+<form id="admin-login-form">
+<label for="admin-token">Clave administrativa</label>
+<input id="admin-token" name="token" type="password" autocomplete="current-password" required>
+<button type="submit">Iniciar sesión</button>
+<p id="admin-login-error" role="alert"></p>
+</form>
+</section>
+
+<div id="admin-content" hidden>
+<button id="admin-logout" class="admin-logout" type="button">Cerrar sesión</button>
+
 <div class="stats">
 
 <div class="card">
@@ -66,6 +79,8 @@
 <!-- Los pedidos aparecerán aquí -->
 
 </section>
+
+</div>
 
 </main>
 

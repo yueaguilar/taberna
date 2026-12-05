@@ -163,3 +163,13 @@ background:#3498db;
 background:#e74c3c;
 
 }
+
+[hidden]{display:none!important}
+
+.admin-login{max-width:440px;margin:48px auto;background:#1f1f1f;border:1px solid #333;border-radius:8px;padding:24px}
+.admin-login h2{color:#d4af37;margin-bottom:18px}
+.admin-login form{display:grid;gap:12px}
+.admin-login input{padding:12px;border:1px solid #555;border-radius:6px;background:#111;color:#fff}
+.admin-login button,.admin-logout{background:#d4af37;color:#111}
+#admin-login-error{color:#ff8a80;min-height:1.2em}
+.admin-logout{display:block;margin:0 0 20px auto}

@@ -402,15 +402,15 @@ try {
     const payment = await paymentResponse.json();
     modalBody.textContent = payment.paymentStatus==='PAID'
       ? `Pago confirmado por Banco KIKE. Pedido #${datos.id} · transacción ${payment.transactionId}.`
-      : payment.paymentStatus==='REJECTED' || payment.paymentStatus==='FAILED'
-        ? `Banco KIKE no completó el pago del pedido #${datos.id}.`
+      : ['REJECTED','FAILED','EXPIRED','CANCELLED'].includes(payment.paymentStatus)
+        ? `El pago del pedido #${datos.id} terminó con estado ${payment.paymentStatus}. No se registró como pagado.`
         : `Pedido #${datos.id} · Total $${(payment.totalMinor/100).toFixed(2)} MXN. Autoriza el pago en Banco KIKE; el estado se confirmará con el banco.`;
     confirmModal.hidden = false;
     confirmModal.focus();
     if (paymentWindow && payment.authorizationUrl) paymentWindow.location.href = payment.authorizationUrl;
     else if(payment.authorizationUrl) { const link=document.createElement('a'); link.href=payment.authorizationUrl; link.target='_blank'; link.rel='noopener noreferrer'; link.textContent='Abrir autorización segura de Banco KIKE'; link.className='btn-primary'; modalBody.append(document.createElement('br'),link); }
     else if(paymentWindow) paymentWindow.close();
-    if(!['PAID','REJECTED','FAILED'].includes(payment.paymentStatus)) monitorPayment(datos.id, datos.orderAccessToken, paymentWindow);
+    if(!['PAID','REJECTED','FAILED','EXPIRED','CANCELLED'].includes(payment.paymentStatus)) monitorPayment(datos.id, datos.orderAccessToken, paymentWindow);
 
 }
 catch (error) {
@@ -438,7 +438,7 @@ async function monitorPayment(orderId, accessToken, paymentWindow) {
       if (!response.ok) continue;
       const payment=await response.json();
       if(payment.paymentStatus==='PAID') { modalBody.textContent=`Pago confirmado por Banco KIKE. Pedido #${orderId} · transacción ${payment.transactionId}.`; if(paymentWindow&&!paymentWindow.closed)paymentWindow.close(); return; }
-      if(['REJECTED','FAILED'].includes(payment.paymentStatus)) { modalBody.textContent=`El banco ${payment.paymentStatus==='REJECTED'?'rechazó':'no pudo completar'} el pago del pedido #${orderId}. No se registró como pagado.`; return; }
+      if(['REJECTED','FAILED','EXPIRED','CANCELLED'].includes(payment.paymentStatus)) { modalBody.textContent=`El pago del pedido #${orderId} terminó con estado ${payment.paymentStatus}. No se registró como pagado.`; return; }
     } catch (_) { /* el siguiente sondeo vuelve a consultar el estado */ }
   }
   modalBody.textContent=`El pago del pedido #${orderId} sigue sin confirmación. No se marcará como pagado hasta verificarlo con el banco.`;

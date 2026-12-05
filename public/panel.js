@@ -4,6 +4,28 @@ const contPendientes = document.getElementById("pendientes");
 const contAceptados = document.getElementById("aceptados");
 const contPreparando = document.getElementById("preparando");
 const contEntregados = document.getElementById("entregados");
+const loginSection = document.getElementById('admin-login');
+const adminContent = document.getElementById('admin-content');
+const loginForm = document.getElementById('admin-login-form');
+const loginError = document.getElementById('admin-login-error');
+
+function showLogin(message = '') {
+    loginSection.hidden = false;
+    adminContent.hidden = true;
+    loginError.textContent = message;
+}
+
+function showAdmin() {
+    loginSection.hidden = true;
+    adminContent.hidden = false;
+    loginError.textContent = '';
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+}
 
 async function cargarPedidos() {
 
@@ -12,6 +34,8 @@ async function cargarPedidos() {
         const respuesta = await fetch("/pedidos");
 
         if (!respuesta.ok) {
+
+            if (respuesta.status === 401) showLogin('La sesión venció. Inicia sesión otra vez.');
 
             throw new Error("No se pudieron obtener los pedidos.");
 
@@ -79,14 +103,14 @@ function mostrarPedidos(pedidos) {
 
                 if (typeof producto === "string") {
 
-                    return `<li>${producto}</li>`;
+                    return `<li>${escapeHtml(producto)}</li>`;
 
                 }
 
                 return `
                     <li>
-                        ${producto.nombre}
-                        x${producto.cantidad}
+                        ${escapeHtml(producto.nombre)}
+                        x${escapeHtml(producto.cantidad)}
                     </li>
                 `;
 
@@ -101,11 +125,17 @@ function mostrarPedidos(pedidos) {
 
             <h3>Pedido #${pedido.id}</h3>
 
-            <p><strong>Cliente:</strong> ${pedido.cliente}</p>
+            <p><strong>Cliente:</strong> ${escapeHtml(pedido.cliente)}</p>
 
-            <p><strong>Dirección:</strong> ${pedido.direccion}</p>
+            <p><strong>Dirección:</strong> ${escapeHtml(pedido.direccion)}</p>
 
-            <p><strong>Estado:</strong> ${pedido.estado}</p>
+            <p><strong>Estado:</strong> ${escapeHtml(pedido.estado)}</p>
+
+            <p><strong>Pago:</strong> ${escapeHtml(pedido.payment_status || 'PENDING')}</p>
+
+            <p><strong>Total:</strong> $${(Number(pedido.total_minor || 0) / 100).toFixed(2)} MXN</p>
+
+            ${pedido.bank_transaction_id ? `<p><strong>Transacción:</strong> ${escapeHtml(pedido.bank_transaction_id)}</p>` : ''}
 
             <h4>Productos</h4>
 
@@ -118,7 +148,7 @@ function mostrarPedidos(pedidos) {
             ${
                 pedido.foto
                 ?
-                `<img src="${pedido.foto}" alt="Comprobante">`
+                `<img src="${escapeHtml(pedido.foto)}" alt="Foto de entrega">`
                 :
                 ""
             }
@@ -187,6 +217,8 @@ async function cambiarEstado(id, estado) {
 
         if (!respuesta.ok) {
 
+            if (respuesta.status === 401) showLogin('La sesión venció. Inicia sesión otra vez.');
+
             throw new Error("No se pudo actualizar.");
 
         }
@@ -205,6 +237,40 @@ async function cambiarEstado(id, estado) {
 
 }
 
-cargarPedidos();
+loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const tokenInput = document.getElementById('admin-token');
+    const token = tokenInput.value;
+    tokenInput.value = '';
+    loginError.textContent = '';
+    try {
+        const response = await fetch('/api/admin/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ token })
+        });
+        if (!response.ok) throw new Error(response.status === 429 ? 'Demasiados intentos. Espera antes de probar otra vez.' : 'No se pudo iniciar sesión.');
+        showAdmin();
+        await cargarPedidos();
+    } catch (error) {
+        showLogin(error.message);
+    }
+});
 
-setInterval(cargarPedidos, 5000);
+document.getElementById('admin-logout').addEventListener('click', async () => {
+    await fetch('/api/admin/session', { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+    showLogin('Sesión cerrada.');
+});
+
+(async () => {
+    try {
+        const response = await fetch('/api/admin/session', { credentials: 'same-origin' });
+        if (!response.ok) return showLogin();
+        showAdmin();
+        await cargarPedidos();
+        setInterval(cargarPedidos, 5000);
+    } catch {
+        showLogin('No se pudo comprobar la sesión administrativa.');
+    }
+})();

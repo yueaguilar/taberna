@@ -1,8 +1,9 @@
 require("dotenv").config();
 const express = require("express");
 const path = require("path");
-const cors = require("cors");
 const crypto = require("node:crypto");
+const { rateLimit } = require("express-rate-limit");
+const adminAuth = require("./services/admin-auth");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -12,7 +13,7 @@ const db = require("./database");
 // MIDDLEWARE
 // =======================================
 
-app.use(cors());
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 
 app.use(express.json({
     limit: "20mb"
@@ -26,6 +27,9 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/pagos", require("./routes/payments"));
 
+const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false });
+const orderCreateLimiter = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+
 const MENU = [
   ['al-1','Quesadillas',45,'🍔 Alimentos'],['al-2','Sandwich',50,'🍔 Alimentos'],['al-3','Mini Pizza',55,'🍔 Alimentos'],['al-4','Nuggets de Pollo',60,'🍔 Alimentos'],['al-5','Flautas 4 pz',50,'🍔 Alimentos'],['al-6','Chilaquiles',65,'🍔 Alimentos'],
   ['bo-1','Papas a la francesa',40,'🥣 Botanas'],['bo-2','Nachos',45,'🥣 Botanas'],['bo-3','Churritos',25,'🥣 Botanas'],['bo-4','Palomitas',25,'🥣 Botanas'],['bo-5','Cacahuates preparados',30,'🥣 Botanas'],['bo-6','Cueritos',30,'🥣 Botanas'],['bo-7','Banderillas',35,'🥣 Botanas'],['bo-8','Dedos de queso',40,'🥣 Botanas'],['bo-9','Salchipapas',50,'🥣 Botanas'],['bo-10','Maruchan',20,'🥣 Botanas'],
@@ -38,23 +42,6 @@ const MENU = [
 ].map(([id,nombre,precio,categoria])=>({id,nombre,precio,categoria}));
 app.get("/menu", (_req,res)=>res.json(MENU));
 app.get("/pago/retorno", (_req,res)=>res.sendFile(path.join(__dirname,"public","pago-retorno.html")));
-
-let paymentSchemaPromise;
-async function ensurePaymentSchema() {
-    if (!paymentSchemaPromise) paymentSchemaPromise = db.query(`
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS total_minor BIGINT;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'PENDING';
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS payment_method TEXT;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS bank_session_id UUID;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS bank_transaction_id UUID;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS payment_confirmed_at TIMESTAMPTZ;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS checkout_token_hash BYTEA;
-      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS payment_idempotency_key UUID;
-      CREATE UNIQUE INDEX IF NOT EXISTS pedidos_bank_session_id_unique ON pedidos(bank_session_id) WHERE bank_session_id IS NOT NULL;
-    `).catch((error) => { paymentSchemaPromise = null; throw error; });
-    return paymentSchemaPromise;
-}
-app.use(async (_req, _res, next) => { try { await ensurePaymentSchema(); next(); } catch (error) { console.error('Order payment schema unavailable:', error?.code || 'database_error'); next(error); } });
 
 // =======================================
 // BASE DE DATOS TEMPORAL
@@ -73,7 +60,24 @@ app.get("/", (req, res) => {
 // OBTENER TODOS LOS PEDIDOS
 // =======================================
 
-app.get("/pedidos", async (req, res) => {
+app.post('/api/admin/session', adminLoginLimiter, (req, res) => {
+    if (!adminAuth.isSameOrigin(req)) return res.status(403).json({ error: 'Origen no autorizado.' });
+    try {
+        if (!adminAuth.verifyAdminToken(req.body?.token)) return res.status(401).json({ error: 'Credencial administrativa inválida.' });
+        adminAuth.issueSession(res);
+        return res.json({ authenticated: true });
+    } catch (error) {
+        return res.status(error.status || 503).json({ error: 'La autenticación administrativa no está configurada.' });
+    }
+});
+
+app.get('/api/admin/session', adminAuth.requireAdmin, (_req, res) => res.json({ authenticated: true }));
+app.delete('/api/admin/session', adminAuth.requireAdmin, (_req, res) => {
+    adminAuth.clearSession(res);
+    res.status(204).end();
+});
+
+app.get("/pedidos", adminAuth.requireAdmin, async (req, res) => {
 
     try {
 
@@ -81,7 +85,9 @@ app.get("/pedidos", async (req, res) => {
 
             `
 
-            SELECT *
+                 SELECT id, cliente, direccion, productos, estado, fecha, foto,
+                     total_minor, payment_status, payment_method, bank_transaction_id,
+                     payment_confirmed_at
 
             FROM pedidos
 
@@ -113,19 +119,24 @@ app.get("/pedidos", async (req, res) => {
 // OBTENER UN PEDIDO
 // =======================================
 
-app.get("/pedido/:id", async (req, res) => {
+app.get("/pedido/:id", adminAuth.requireAdmin, async (req, res) => {
 
     try {
+
+        const orderId = Number(req.params.id);
+        if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'Identificador de pedido no válido.' });
 
         const resultado = await db.query(
 
             `
-            SELECT *
+            SELECT id, cliente, direccion, productos, estado, fecha, foto,
+                   total_minor, payment_status, payment_method, bank_transaction_id,
+                   payment_confirmed_at
             FROM pedidos
             WHERE id = $1
             `,
 
-            [req.params.id]
+            [orderId]
 
         );
 
@@ -160,7 +171,7 @@ app.get("/pedido/:id", async (req, res) => {
 // CREAR PEDIDO
 // =======================================
 
-app.post("/pedidos", async (req, res) => {
+app.post("/pedidos", orderCreateLimiter, async (req, res) => {
 
     try {
 
@@ -176,10 +187,15 @@ app.post("/pedidos", async (req, res) => {
         const quantities = new Map();
         for (const item of productos) {
             if (!item || typeof item.id !== 'string' || !Number.isInteger(item.cantidad) || item.cantidad < 1 || item.cantidad > 50 || !byId.has(item.id)) return res.status(400).json({ error: 'Producto o cantidad no válidos.' });
-            quantities.set(item.id, (quantities.get(item.id) || 0) + item.cantidad);
+            const quantity = (quantities.get(item.id) || 0) + item.cantidad;
+            if (quantity > 50) return res.status(400).json({ error: 'La cantidad total por producto no puede superar 50.' });
+            quantities.set(item.id, quantity);
         }
         const pricedProducts = [...quantities].map(([id, cantidad]) => { const item = byId.get(id); return { id, nombre: item.nombre, cantidad, precio: item.precio, categoria: item.categoria }; });
         const totalMinor = pricedProducts.reduce((sum, item) => sum + item.precio * item.cantidad * 100, 0);
+        const safePhoto = typeof foto === 'string' && foto.length <= 14_000_000
+            && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(foto) ? foto : '';
+        if (!safePhoto) return res.status(400).json({ error: 'La foto debe ser JPEG, PNG o WEBP válida.' });
         const orderAccessToken = crypto.randomBytes(32).toString('base64url');
         const result = await db.query(
             `
@@ -188,13 +204,13 @@ app.post("/pedidos", async (req, res) => {
 
             VALUES($1,$2,$3,$4,$5,'PENDING','Banco KIKE',$6)
 
-            RETURNING *
+            RETURNING id, cliente, direccion, productos, estado, fecha, total_minor, payment_status
             `,
             [
                 cliente,
                 direccion,
                 JSON.stringify(pricedProducts),
-                typeof foto === 'string' ? foto.slice(0, 14_000_000) : '',
+                safePhoto,
                 totalMinor,
                 crypto.createHash('sha256').update(orderAccessToken).digest()
             ]
@@ -203,7 +219,7 @@ app.post("/pedidos", async (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error('Order creation failed:', error?.code || error?.name || 'unknown');
 
         res.status(500).json({
             error: "No fue posible guardar el pedido."
@@ -216,9 +232,19 @@ app.post("/pedidos", async (req, res) => {
 // ACTUALIZAR ESTADO
 // =======================================
 
-app.patch("/pedido/:id", async (req, res) => {
+ app.patch("/pedido/:id", adminAuth.requireAdmin, async (req, res) => {
 
     try {
+
+        const orderId = Number(req.params.id);
+        const transitions = { Pendiente: ['Aceptado', 'Cancelado'], Aceptado: ['Preparando', 'Cancelado'], Preparando: ['Entregado', 'Cancelado'], Entregado: [], Cancelado: [] };
+        if (!Number.isSafeInteger(orderId) || orderId < 1 || !Object.values(transitions).flat().includes(req.body?.estado)) {
+            return res.status(400).json({ error: 'Estado o identificador de pedido no válido.' });
+        }
+
+        const current = await db.query('SELECT estado FROM pedidos WHERE id=$1', [orderId]);
+        if (!current.rowCount) return res.status(404).json({ error: 'Pedido no encontrado.' });
+        if (!transitions[current.rows[0].estado]?.includes(req.body.estado)) return res.status(409).json({ error: 'La transición de estado no está permitida.' });
 
         const resultado = await db.query(
 
@@ -228,17 +254,17 @@ app.patch("/pedido/:id", async (req, res) => {
 
             SET estado=$1
 
-            WHERE id=$2
+            WHERE id=$2 AND estado=$3
 
-            RETURNING *
+            RETURNING id, estado
 
             `,
 
             [
 
                 req.body.estado,
-
-                req.params.id
+                orderId,
+                current.rows[0].estado
 
             ]
 
@@ -276,95 +302,13 @@ app.patch("/pedido/:id", async (req, res) => {
 // ELIMINAR PEDIDO
 // =======================================
 
-app.delete("/pedido/:id", async (req, res) => {
-
-    try {
-
-        const resultado = await db.query(
-
-            `
-            DELETE FROM pedidos
-            WHERE id = $1
-            RETURNING *
-            `,
-
-            [req.params.id]
-
-        );
-
-        if (resultado.rows.length === 0) {
-
-            return res.status(404).json({
-
-                error: "Pedido no encontrado."
-
-            });
-
-        }
-
-        res.json({
-
-            success: true,
-
-            mensaje: "Pedido eliminado."
-
-        });
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-
-            error: "No fue posible eliminar."
-
-        });
-
-    }
-
-});
+app.delete("/pedido/:id", adminAuth.requireAdmin, (_req, res) => res.status(405).json({ error: 'Los pedidos se conservan como historial.' }));
 
 // =======================================
 // ELIMINAR TODOS LOS PEDIDOS
 // =======================================
 
-app.delete("/pedidos", async (req, res) => {
-
-    try {
-
-        await db.query(
-
-            `
-            DELETE FROM pedidos
-            `
-
-        );
-
-        res.json({
-
-            success: true,
-
-            mensaje: "Todos los pedidos fueron eliminados."
-
-        });
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-
-            error: "No fue posible eliminar."
-
-        });
-
-    }
-
-});
+app.delete("/pedidos", adminAuth.requireAdmin, (_req, res) => res.status(405).json({ error: 'La eliminación masiva de pedidos está deshabilitada.' }));
 
 // =======================================
 // 404

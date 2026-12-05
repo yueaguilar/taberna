@@ -8,5 +8,5 @@ module.exports = function verifiedPaymentStatus(result, expectedAmountMinor) {
     const validTransaction=typeof result.transactionId==='string'&&TRANSACTION_ID_PATTERN.test(result.transactionId);
     return validTransaction&&Number.isSafeInteger(amount)&&amount===Number(expectedAmountMinor)&&result.currency==='MXN'?'PAID':'PROCESSING';
   }
-  return ({rejected:'REJECTED',failed:'FAILED',expired:'FAILED',processing:'PROCESSING',requires_customer_authorization:'PENDING'})[result.status]||'PROCESSING';
+  return ({authorized:'AUTHORIZED',rejected:'REJECTED',failed:'FAILED',expired:'EXPIRED',cancelled:'CANCELLED',processing:'PROCESSING',requires_customer_authorization:'PENDING'})[result.status]||'PROCESSING';
 };
