@@ -575,3 +575,119 @@ function initWhatsAppLink() {
 // Ejecutar al cargar el DOM (el script tiene defer)
 init();
 initWhatsAppLink();
+
+/* ═══════════════════════════════════════════════════
+   BANCO KIKE — inicio de sesión mediante API
+   ═══════════════════════════════════════════════════ */
+const bankLoginForm = document.getElementById('bank-login-form');
+const bankVerificationForm = document.getElementById('bank-verification-form');
+const bankLoginCard = document.getElementById('bank-login-card');
+const bankAccountCard = document.getElementById('bank-account-card');
+const bankLoginResult = document.getElementById('bank-login-result');
+let bankLoginCredentials = null;
+
+function escapeBank(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' })[character]);
+}
+
+async function bankApi(path, options = {}) {
+  const response = await fetch(`/api/bank${path}`, {
+    credentials: 'same-origin',
+    ...options,
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({ success: false, message: 'Respuesta bancaria no válida.' }));
+  if (!response.ok) throw new Error(data.message || 'No fue posible conectar con Banco KIKE.');
+  return data;
+}
+
+function showBankAccount(session) {
+  const user = session.user || {};
+  const bankData = session.bankData || null;
+  bankLoginCard.hidden = true;
+  bankAccountCard.hidden = false;
+  document.getElementById('bank-account-details').innerHTML = `
+    <p><strong>${escapeBank(user.fullname || 'Cliente Banco KIKE')}</strong></p>
+    ${bankData ? `<p class="bank-muted">Cuenta: ${escapeBank(bankData.numeroCuenta)}</p><p class="bank-muted">Saldo disponible: $${Number(bankData.saldo).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>` : '<p class="bank-muted">Sesión bancaria activa.</p>'}`;
+}
+
+async function loadBankSession() {
+  try {
+    const session = await bankApi('/auth/me');
+    if (session.success) showBankAccount(session);
+  } catch (_) {
+    bankLoginCard.hidden = false;
+    bankAccountCard.hidden = true;
+  }
+}
+
+bankLoginForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const accountNumber = document.getElementById('bank-account').value.trim();
+  const password = document.getElementById('bank-password').value;
+  if (!/^\d{10}$/.test(accountNumber) || !password) {
+    bankLoginResult.textContent = 'Ingresa los 10 dígitos de cuenta y tu contraseña.';
+    return;
+  }
+  const submit = document.getElementById('bank-login-submit');
+  submit.disabled = true;
+  bankLoginResult.textContent = 'Conectando con Banco KIKE…';
+  try {
+    const result = await bankApi('/auth/login', { method: 'POST', body: { accountNumber, password } });
+    if (!result.requiresVerification) throw new Error(result.message || 'Banco KIKE no solicitó la verificación esperada.');
+    bankLoginCredentials = { accountNumber, password };
+    document.getElementById('bank-password').value = '';
+    document.getElementById('bank-phone-hint').textContent = `Código SMS enviado a ${result.phoneHint || 'tu teléfono registrado'}.`;
+    bankLoginForm.hidden = true;
+    bankVerificationForm.hidden = false;
+    document.getElementById('bank-code').focus();
+    bankLoginResult.textContent = '';
+  } catch (error) {
+    bankLoginResult.textContent = error.message;
+  } finally { submit.disabled = false; }
+});
+
+bankVerificationForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!bankLoginCredentials) return;
+  const code = document.getElementById('bank-code').value.trim();
+  if (!/^\d{6}$/.test(code)) { bankLoginResult.textContent = 'Ingresa el código SMS de 6 dígitos.'; return; }
+  bankLoginResult.textContent = 'Verificando código…';
+  try {
+    const session = await bankApi('/auth/login/verify', { method: 'POST', body: { ...bankLoginCredentials, code } });
+    bankLoginCredentials = null;
+    document.getElementById('bank-code').value = '';
+    bankLoginResult.textContent = '';
+    showBankAccount(session);
+  } catch (error) { bankLoginResult.textContent = error.message; }
+});
+
+document.getElementById('bank-login-back')?.addEventListener('click', () => {
+  bankLoginCredentials = null;
+  bankVerificationForm.hidden = true;
+  bankLoginForm.hidden = false;
+  bankLoginResult.textContent = '';
+});
+
+document.getElementById('bank-refresh')?.addEventListener('click', loadBankSession);
+document.getElementById('bank-movements')?.addEventListener('click', async () => {
+  const list = document.getElementById('bank-movements-list');
+  list.innerHTML = '<p class="bank-muted">Consultando movimientos…</p>';
+  try {
+    const result = await bankApi('/movements');
+    const rows = Array.isArray(result.data) ? result.data : [];
+    list.innerHTML = rows.length ? `<ul>${rows.map(row => `<li><strong>${escapeBank(row.tipo || 'Movimiento')}</strong><span>${escapeBank(row.descripcion || '')} · $${Number(row.monto).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>`).join('')}</ul>` : '<p class="bank-muted">No hay movimientos disponibles.</p>';
+  } catch (error) { list.innerHTML = `<p class="bank-muted">${escapeBank(error.message)}</p>`; }
+});
+
+document.getElementById('bank-logout')?.addEventListener('click', async () => {
+  try { await bankApi('/auth/logout', { method: 'POST', body: {} }); } catch (_) {}
+  bankLoginCard.hidden = false;
+  bankAccountCard.hidden = true;
+  bankLoginForm.hidden = false;
+  bankVerificationForm.hidden = true;
+  document.getElementById('bank-account').value = '';
+  bankLoginResult.textContent = 'Sesión bancaria cerrada.';
+});
+
+loadBankSession();

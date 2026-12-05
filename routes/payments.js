@@ -5,6 +5,7 @@ const { rateLimit } = require('express-rate-limit');
 const db = require('../database');
 const verifiedStatus = require('../services/payment-status');
 const apibanco = require('../services/apibanco');
+const { recordPaymentState } = require('../services/payment-ledger');
 const router = express.Router();
 router.use(rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false }));
 
@@ -15,13 +16,17 @@ function safeError(res,error) {
 async function reconcilePayment(order,sessionId) {
   const result=await apibanco.getCheckoutSession(sessionId);
   const status=verifiedStatus(result,order.total_minor);
-  if(['PAID','REJECTED','FAILED','EXPIRED','CANCELLED'].includes(status)) {
-    await db.query(`UPDATE pedidos SET payment_status=$1,bank_transaction_id=CASE WHEN $1='PAID' THEN $2::uuid ELSE bank_transaction_id END,payment_confirmed_at=CASE WHEN $1='PAID' THEN now() ELSE payment_confirmed_at END,payment_updated_at=now() WHERE id=$3 AND bank_session_id=$4 AND payment_status IN ('PENDING','PROCESSING','AUTHORIZED')`,[status,result.transactionId||null,order.id,sessionId]);
-  } else {
-    await db.query(`UPDATE pedidos SET payment_status=$1,payment_updated_at=now() WHERE id=$2 AND bank_session_id=$3 AND payment_status IN ('PENDING','PROCESSING','AUTHORIZED')`,[status,order.id,sessionId]);
-  }
-  const persisted=await db.query('SELECT payment_status,bank_transaction_id FROM pedidos WHERE id=$1 AND bank_session_id=$2',[order.id,sessionId]);
-  return {status:persisted.rows[0]?.payment_status||status,transactionId:persisted.rows[0]?.bank_transaction_id||null};
+  const payment=await recordPaymentState({
+    orderId:order.id,
+    sessionId,
+    idempotencyKey:order.payment_idempotency_key,
+    amountMinor:Number(order.total_minor),
+    status,
+    transactionId:status==='PAID'?result.transactionId:null,
+    eventSource:'apibanco',
+    payload:{status:result.status,transactionId:result.transactionId||null,amountMinor:result.amountMinor,currency:result.currency,orderReference:result.orderReference}
+  });
+  return {status:payment.payment_status,transactionId:payment.provider_transaction_id};
 }
 async function authorizedOrder(req,res) {
   const id=Number(req.params.id); const token=req.get('x-order-access-token')||'';

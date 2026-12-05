@@ -38,6 +38,12 @@
 <div id="admin-content" hidden>
 <button id="admin-logout" class="admin-logout" type="button">Cerrar sesión</button>
 
+<nav class="admin-tabs" aria-label="Secciones administrativas">
+<button type="button" class="admin-tab active" data-admin-view="orders">Pedidos</button>
+<button type="button" class="admin-tab" data-admin-view="finance">Gestión Bancaria</button>
+</nav>
+
+<section id="orders-view" class="admin-view">
 <div class="stats">
 
 <div class="card">
@@ -79,12 +85,69 @@
 <!-- Los pedidos aparecerán aquí -->
 
 </section>
+</section>
+
+<section id="finance-view" class="admin-view" hidden>
+<div class="finance-heading">
+<div><p class="finance-kicker">LA TABERNA / FINANZAS</p><h2>Gestión Bancaria</h2></div>
+<div class="finance-period">
+<label>Desde <input id="finance-from" type="date"></label>
+<label>Hasta <input id="finance-to" type="date"></label>
+<label>Agrupar<select id="finance-granularity"><option value="day">Diario</option><option value="week">Semanal</option><option value="month">Mensual</option></select></label>
+<button id="finance-apply" type="button">Aplicar</button>
+</div>
+</div>
+<p class="finance-source-note">Saldo comercial no disponible: APIBANCO no ofrece un endpoint de saldo de comercio.</p>
+<nav class="finance-tabs" aria-label="Módulos financieros">
+<button type="button" class="finance-tab active" data-finance-tab="overview">Resumen</button>
+<button type="button" class="finance-tab" data-finance-tab="payments">Transacciones</button>
+<button type="button" class="finance-tab" data-finance-tab="reconciliation">Reconciliación</button>
+<button type="button" class="finance-tab" data-finance-tab="reports">Reportes</button>
+</nav>
+<section class="finance-view" data-finance-view="overview">
+<div class="finance-metrics">
+<article><span>Ventas pagadas</span><strong id="metric-paid">$0.00</strong><small id="metric-paid-count">0 pagos confirmados</small></article>
+<article><span>Pendiente de verificación</span><strong id="metric-pending">$0.00</strong><small id="metric-pending-count">0 pagos</small></article>
+<article><span>Operaciones</span><strong id="metric-total">0</strong><small>En el periodo</small></article>
+<article><span>Rechazadas</span><strong id="metric-rejected">0</strong><small>Sin confirmación de pago</small></article>
+<article><span>Canceladas</span><strong id="metric-cancelled">0</strong><small>Sesiones canceladas</small></article>
+<article><span>Requieren revisión</span><strong id="metric-discrepancies">0</strong><small>Datos bancarios no coinciden</small></article>
+</div>
+<div class="finance-table-wrap"><div id="finance-trend"></div></div>
+<div class="finance-table-wrap"><div class="finance-table-heading"><h3>Actividad reciente</h3><button type="button" data-open-finance-tab="payments">Ver todas</button></div><div id="finance-recent"></div></div>
+</section>
+<section class="finance-view" data-finance-view="payments" hidden>
+<form id="finance-search" class="finance-filters">
+<label>Buscar<input name="search" type="search" placeholder="Pago, sesión, transacción o pedido"></label>
+<label>Estado<select name="status"><option value="">Todos</option><option>PENDING</option><option>PROCESSING</option><option>AUTHORIZED</option><option>PAID</option><option>REJECTED</option><option>EXPIRED</option><option>CANCELLED</option><option>FAILED</option><option>RECONCILIATION_REQUIRED</option></select></label>
+<label>Importe mínimo<input name="minMinor" type="number" min="0" step="1" placeholder="Centavos"></label>
+<label>Importe máximo<input name="maxMinor" type="number" min="0" step="1" placeholder="Centavos"></label>
+<label>Ordenar<select name="sort"><option value="createdAt">Fecha</option><option value="amountMinor">Importe</option></select></label>
+<label>Dirección<select name="direction"><option value="desc">Descendente</option><option value="asc">Ascendente</option></select></label>
+<button type="submit">Buscar</button>
+</form>
+<div class="finance-table-wrap"><div id="finance-payments-table"></div></div>
+<div class="finance-pagination"><button id="finance-prev" type="button">Anterior</button><span id="finance-page-label">Página 1</span><button id="finance-next" type="button">Siguiente</button></div>
+</section>
+<section class="finance-view" data-finance-view="reconciliation" hidden>
+<div class="reconciliation-bar"><div><h3>Reconciliación de pagos pendientes</h3><p>Consulta APIBANCO por sesión; una discrepancia nunca se convierte en pago exitoso.</p><label for="reconciliation-reason">Motivo de consulta</label><input id="reconciliation-reason" maxlength="240" type="text" placeholder="Ej. revisar pagos pendientes del cierre" required></div><button id="finance-reconcile" type="button">Consultar ahora</button></div>
+<p id="reconciliation-result" role="status" aria-live="polite"></p>
+<div class="finance-table-wrap"><div id="finance-discrepancies"></div></div>
+</section>
+<section class="finance-view" data-finance-view="reports" hidden>
+<div class="report-tools"><div><h3>Exportar operaciones</h3><p>Los informes incluyen pagos persistidos y su estado de verificación.</p></div><button id="report-csv" type="button">Descargar CSV</button><button id="report-pdf" type="button">Descargar PDF</button></div>
+<p class="finance-source-note">No se ofrecen devoluciones desde este panel: APIBANCO y Banco KIKE no exponen un contrato de refunds.</p>
+</section>
+</section>
+
+<dialog id="payment-detail" class="payment-detail"><button id="payment-detail-close" class="detail-close" type="button" aria-label="Cerrar detalle">×</button><div id="payment-detail-content"></div></dialog>
 
 </div>
 
-</main>
-
 <script src="panel.js"></script>
+<script src="finance-panel.js"></script>
+
+</main>
 
 </body>
 

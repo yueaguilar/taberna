@@ -15,10 +15,12 @@ function showLogin(message = '') {
     loginError.textContent = message;
 }
 
-function showAdmin() {
+function showAdmin(role = window.tabernaAdmin?.role || 'OPERADOR') {
     loginSection.hidden = true;
     adminContent.hidden = false;
     loginError.textContent = '';
+    window.tabernaAdmin = { role };
+    window.dispatchEvent(new CustomEvent('taberna-admin-ready', { detail: { role } }));
 }
 
 function escapeHtml(value) {
@@ -121,6 +123,14 @@ function mostrarPedidos(pedidos) {
 
         tarjeta.className = "pedido";
 
+        const orderActions = ['SUPERADMIN','ADMIN'].includes(window.tabernaAdmin?.role) ? `
+            <div class="botones">
+                <button class="aceptar" onclick="cambiarEstado(${pedido.id},'Aceptado')">Aceptar</button>
+                <button class="preparando" onclick="cambiarEstado(${pedido.id},'Preparando')">Preparando</button>
+                <button class="entregado" onclick="cambiarEstado(${pedido.id},'Entregado')">Entregado</button>
+                <button class="cancelar" onclick="cambiarEstado(${pedido.id},'Cancelado')">Cancelar</button>
+            </div>` : '';
+
         tarjeta.innerHTML = `
 
             <h3>Pedido #${pedido.id}</h3>
@@ -153,37 +163,7 @@ function mostrarPedidos(pedidos) {
                 ""
             }
 
-            <div class="botones">
-
-                <button class="aceptar"
-                    onclick="cambiarEstado(${pedido.id},'Aceptado')">
-
-                    Aceptar
-
-                </button>
-
-                <button class="preparando"
-                    onclick="cambiarEstado(${pedido.id},'Preparando')">
-
-                    Preparando
-
-                </button>
-
-                <button class="entregado"
-                    onclick="cambiarEstado(${pedido.id},'Entregado')">
-
-                    Entregado
-
-                </button>
-
-                <button class="cancelar"
-                    onclick="cambiarEstado(${pedido.id},'Cancelado')">
-
-                    Cancelar
-
-                </button>
-
-            </div>
+            ${orderActions}
 
         `;
 
@@ -251,7 +231,8 @@ loginForm.addEventListener('submit', async event => {
             body: JSON.stringify({ token })
         });
         if (!response.ok) throw new Error(response.status === 429 ? 'Demasiados intentos. Espera antes de probar otra vez.' : 'No se pudo iniciar sesión.');
-        showAdmin();
+        const data = await response.json();
+        showAdmin(data.role);
         await cargarPedidos();
     } catch (error) {
         showLogin(error.message);
@@ -267,7 +248,8 @@ document.getElementById('admin-logout').addEventListener('click', async () => {
     try {
         const response = await fetch('/api/admin/session', { credentials: 'same-origin' });
         if (!response.ok) return showLogin();
-        showAdmin();
+        const data = await response.json();
+        showAdmin(data.role);
         await cargarPedidos();
         setInterval(cargarPedidos, 5000);
     } catch {

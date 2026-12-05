@@ -79,4 +79,71 @@ No se deben crear saldos ni resultados exitosos simulados. Este checkout no habi
 
 ## Límites de verificación en este entorno
 
-La auditoría comprobó que los repositorios originales no tenían un contrato de pagos en APIBANCO ni una ruta comercial en Banco KIKE. Los cambios están en copias locales separadas: `/home/yue/taberna`, `/tmp/taberna-payment-banco` y `/tmp/taberna-payment-apibanco`; no se han publicado ni desplegado. La Taberna utiliza servicio API centralizado con timeout/reintento idempotente, panel con sesión `HttpOnly` y migración versionada. Banco KIKE pasa su suite y compila Angular; APIBANCO compila. Durante la verificación final, `/health/ready` y `/openapi.json` de APIBANCO, así como `/health` de Banco KIKE, respondieron `503`; no se pudo ejecutar una compra extremo a extremo ni verificar operaciones contra los servicios remotos. Se requiere desplegar las tres copias, aplicar migraciones y configurar comercios/secretos Sandbox antes de probar pagos reales de Sandbox.
+La auditoría comprobó que los repositorios originales no tenían un contrato de pagos en APIBANCO ni una ruta comercial en Banco KIKE. Los cambios están en copias locales separadas: `/home/yue/taberna`, `/tmp/taberna-payment-banco` y `/tmp/taberna-payment-apibanco`; no se han publicado ni desplegados. La Taberna utiliza servicio API centralizado con timeout/reintento idempotente, panel con sesión `HttpOnly` y migración versionada. Banco KIKE pasa su suite y compila Angular; APIBANCO compila. Durante la verificación final, `/health/ready` y `/openapi.json` de APIBANCO, así como `/health` de Banco KIKE, respondieron `503`; no se pudo ejecutar una compra extremo a extremo ni verificar operaciones contra los servicios remotos. Se requiere desplegar las tres copias, aplicar migraciones y configurar comercios/secretos Sandbox antes de probar pagos reales de Sandbox.
+
+## Gestión financiera administrativa
+
+La sección **Gestión Bancaria** usa exclusivamente pagos persistidos en PostgreSQL y consultas autenticadas a APIBANCO. Incluye resumen por fecha, tabla paginada, detalle/historial, reconciliación con motivo obligatorio y CSV/PDF.
+
+### Variables administrativas
+
+```env
+ADMIN_ACCESS_TOKEN=<secreto-superadmin-minimo-32-caracteres>
+ADMIN_SUPERADMIN_ID=<identificador-de-auditoria>
+ADMIN_ADMIN_TOKEN=<secreto-admin-minimo-32-caracteres>
+ADMIN_ADMIN_ID=<identificador-de-auditoria>
+ADMIN_FINANCE_TOKEN=<secreto-finanzas-minimo-32-caracteres>
+ADMIN_FINANCE_ID=<identificador-de-auditoria>
+ADMIN_OPERATOR_TOKEN=<secreto-operador-minimo-32-caracteres>
+ADMIN_OPERATOR_ID=<identificador-de-auditoria>
+ADMIN_SESSION_SECRET=<secreto-firmado-distinto-minimo-32-caracteres>
+```
+
+Permisos:
+- `SUPERADMIN`: administración completa y reconciliación.
+- `ADMIN`: consulta, reportes y reconciliación.
+- `FINANZAS`: consulta, reportes y reconciliación.
+- `OPERADOR`: consulta de pagos y pedidos; no puede reconciliar ni cambiar estado financiero.
+
+### Endpoints administrativos locales
+
+- `GET /api/admin/finance/overview` — dashboard de ventas pagadas y pendientes persistidas.
+- `GET /api/admin/finance/payments` — listado paginado/filtros/ordenamiento.
+- `GET /api/admin/finance/payments/:id` — detalle, eventos y reconciliaciones.
+- `POST /api/admin/finance/reconcile` — reconciliación manual con motivo; requiere `SUPERADMIN`, `ADMIN` o `FINANZAS`.
+- `GET /api/admin/finance/report.csv` — exportación CSV.
+- `GET /api/admin/finance/report.pdf` — exportación PDF.
+
+No se exponen saldo comercial ni refunds: APIBANCO/Banco KIKE no tienen endpoints reales de saldo comercial ni devolución implementados y desplegados. El panel marca estos datos como no disponibles, sin calcularlos desde ventas.
+
+### Migraciones
+
+Ejecutar en orden desde una cuenta de migración y antes del despliegue:
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_payment_checkout.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_finance_ledger.sql
+```
+
+Ambas migraciones son aditivas y no borran pedidos existentes. `002` crea el ledger, eventos, reconciliación, devoluciones preparadas sin operaciones de refund y auditoría administrativa.
+
+## Matriz de compatibilidad APIBANCO
+
+La auditoría se realizó contra la rama `wall-e` local de APIBANCO y la copia con implementación del checkout. Las rutas siguientes están verificadas en fuente; no se considera implementado cualquier contrato que solo aparezca en documentación anterior.
+
+| Funcionalidad | Endpoint real | Método | Parámetros / respuesta | Permisos | Estado | Trabajo pendiente |
+|---|---|---|---|---|---|---|
+| Crear checkout | `/v1/checkout/sessions` | POST | API key, `Idempotency-Key`, `{orderReference, amountMinor, currency, returnUrl}` → `{id,status,authorizationUrl,amountMinor,currency}` | API key con `payments:create` y comercio activo | Implementado | Ninguno para checkout |
+| Consultar checkout | `/v1/checkout/sessions/{id}` | GET | UUID de sesión → estado, importe, moneda y transacción si está pagada | API key propietaria | Implementado | Ninguno |
+| Cancelar checkout | `/v1/checkout/sessions/{id}` | DELETE | UUID de sesión; solo antes de autorización | API key propietaria | Implementado | Ninguno |
+| Callback bancario | `/v1/checkout/bank-callback` | GET | `sessionId,state_hash,code`; callback interno | Estado firmado del servicio | Implementado | No consumir desde frontend |
+| Dashboard local | `/api/admin/banking/dashboard` | GET | Filtros de periodo; datos persistidos y verificados | Roles locales de lectura | Implementado | Ninguno |
+| Transacciones locales | `/api/admin/banking/transactions` | GET | Filtros, paginación y detalle; tabla local sincronizada | Roles locales de lectura | Implementado como alias de pagos | Ninguno |
+| Reconciliación | `/api/admin/banking/reconciliation` | POST/GET | Consulta real por sesión de checkout; motivo obligatorio | FINANZAS/ADMIN/SUPERADMIN | Implementado | Ninguno |
+| Movimientos | No existe endpoint APIBANCO compatible | — | — | — | Pendiente | Desarrollar formalmente en APIBANCO y Banco KIKE antes de exponer el módulo |
+| Saldos comerciales | No existe endpoint comercial | — | — | — | Pendiente | Desarrollar y probar antes de mostrar saldos |
+| Estadísticas globales bancarias | No existe en el contrato comercial | — | — | — | Pendiente | Consumir APIBANCO solo si se publica un endpoint autenticado real |
+| Devoluciones | No existe endpoint ni contrato implementado | — | — | — | Pendiente | Diseñar APIBANCO/Banco KIKE, permisos e idempotencia |
+| Cuentas autorizadas | No existe endpoint comercial para La Taberna | — | — | — | Pendiente | Agregar por APIBANCO sin exponer datos sensibles |
+
+Los módulos locales de movimientos y devoluciones responden `501`/no disponible y no generan datos simulados. Banco KIKE tiene movimientos internos y consulta `/api/movimientos`, pero no existe una operación APIBANCO segura y contractual para que La Taberna los consulte.

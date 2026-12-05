@@ -26,6 +26,11 @@ app.use(express.urlencoded({
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/pagos", require("./routes/payments"));
+app.use("/api/bank", require("./routes/bank-auth"));
+
+const financeRoutes = require('./routes/finance');
+app.use('/api/admin/finance', financeRoutes.router);
+app.use('/api/admin/banking', financeRoutes.router);
 
 const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false });
 const orderCreateLimiter = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -63,15 +68,16 @@ app.get("/", (req, res) => {
 app.post('/api/admin/session', adminLoginLimiter, (req, res) => {
     if (!adminAuth.isSameOrigin(req)) return res.status(403).json({ error: 'Origen no autorizado.' });
     try {
-        if (!adminAuth.verifyAdminToken(req.body?.token)) return res.status(401).json({ error: 'Credencial administrativa inválida.' });
-        adminAuth.issueSession(res);
-        return res.json({ authenticated: true });
+        const identity = adminAuth.verifyAdminToken(req.body?.token);
+        if (!identity) return res.status(401).json({ error: 'Credencial administrativa inválida.' });
+        adminAuth.issueSession(res, identity);
+        return res.json({ authenticated: true, role: identity.role });
     } catch (error) {
         return res.status(error.status || 503).json({ error: 'La autenticación administrativa no está configurada.' });
     }
 });
 
-app.get('/api/admin/session', adminAuth.requireAdmin, (_req, res) => res.json({ authenticated: true }));
+app.get('/api/admin/session', adminAuth.requireAdmin, (req, res) => res.json({ authenticated: true, role: req.admin.role }));
 app.delete('/api/admin/session', adminAuth.requireAdmin, (_req, res) => {
     adminAuth.clearSession(res);
     res.status(204).end();
@@ -232,7 +238,7 @@ app.post("/pedidos", orderCreateLimiter, async (req, res) => {
 // ACTUALIZAR ESTADO
 // =======================================
 
- app.patch("/pedido/:id", adminAuth.requireAdmin, async (req, res) => {
+ app.patch("/pedido/:id", adminAuth.requireAdmin, adminAuth.authorizeRoles('SUPERADMIN','ADMIN'), async (req, res) => {
 
     try {
 
@@ -280,6 +286,11 @@ app.post("/pedidos", orderCreateLimiter, async (req, res) => {
 
         }
 
+        await db.query(
+            `INSERT INTO admin_audit_logs (actor_id,actor_role,action,resource_type,resource_id,result,metadata)
+             VALUES ($1,$2,'order.status.update','order',$3,'SUCCESS',$4::jsonb)`,
+            [req.admin.actorId,req.admin.role,String(orderId),JSON.stringify({ previousStatus: current.rows[0].estado, newStatus: req.body.estado })]
+        );
         res.json(resultado.rows[0]);
 
     }
@@ -356,3 +367,8 @@ DELETE   /pedidos
 `);
 
 });
+const financeReconciliationTimer = setInterval(() => {
+    financeRoutes.reconcilePendingPayments({ actorId: 'system', role: 'SYSTEM', limit: 50 })
+        .catch(error => console.error('Scheduled payment reconciliation failed:', error?.code || error?.name || 'unknown'));
+}, 5 * 60 * 1000);
+financeReconciliationTimer.unref();

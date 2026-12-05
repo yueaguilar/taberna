@@ -57,6 +57,9 @@
       <button class="nav-btn" data-section="pedidos">
         <span class="nav-btn__icon">📋</span> Pedidos
       </button>
+      <button class="nav-btn" data-section="banco">
+        <span class="nav-btn__icon">🏦</span> Banco
+      </button>
       <button class="nav-btn" data-section="contacto">
         <span class="nav-btn__icon">📍</span> Contacto
       </button>
@@ -73,6 +76,7 @@
     <nav>
       <button class="nav-btn active" data-section="inicio" data-mobile="true">🏠 Inicio</button>
       <button class="nav-btn" data-section="pedidos" data-mobile="true">📋 Pedidos</button>
+      <button class="nav-btn" data-section="banco" data-mobile="true">🏦 Banco</button>
       <button class="nav-btn" data-section="contacto" data-mobile="true">📍 Contacto</button>
 
     </nav>
@@ -344,6 +348,62 @@
           <p class="modal__body" id="modal-body"></p>
           <button class="btn-primary" id="modal-close">Aceptar</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════
+         SECCIÓN BANCO KIKE
+    ══════════════════════════════════ -->
+    <section id="banco" class="section" aria-labelledby="banco-heading">
+      <div class="section-header">
+        <div class="section-header__ornament" aria-hidden="true">— 🏦 —</div>
+        <h2 class="section-header__title" id="banco-heading">Banco KIKE</h2>
+        <p class="section-header__sub">Consulta tu cuenta desde La Taberna de forma segura</p>
+      </div>
+
+      <div class="bank-grid">
+        <article class="bank-card" id="bank-login-card">
+          <div class="bank-card__heading">
+            <h3>Iniciar sesión bancaria</h3>
+            <span class="bank-badge" id="bank-session-badge" data-state="auth">Sin sesión</span>
+          </div>
+          <p class="bank-muted">Tus credenciales se envían al backend de La Taberna y después al API de Banco KIKE. No se guardan en el navegador.</p>
+
+          <form id="bank-login-form" class="bank-form" novalidate>
+            <label>Número de cuenta
+              <input id="bank-account" name="accountNumber" type="text" inputmode="numeric" autocomplete="username" minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="10 dígitos" required>
+            </label>
+            <label>Contraseña
+              <input id="bank-password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+            </label>
+            <button type="submit" class="btn-primary bank-button" id="bank-login-submit"><span>Continuar</span></button>
+          </form>
+
+          <form id="bank-verification-form" class="bank-form" hidden novalidate>
+            <p class="bank-muted" id="bank-phone-hint">Ingresa el código SMS enviado por Banco KIKE.</p>
+            <label>Código SMS
+              <input id="bank-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos" required>
+            </label>
+            <button type="submit" class="btn-primary bank-button"><span>Verificar sesión</span></button>
+            <button type="button" class="btn-secondary bank-clear" id="bank-login-back">Cambiar cuenta</button>
+          </form>
+
+          <p class="bank-result" id="bank-login-result" role="status" aria-live="polite"></p>
+        </article>
+
+        <article class="bank-card" id="bank-account-card" hidden>
+          <div class="bank-card__heading">
+            <h3>Mi cuenta bancaria</h3>
+            <span class="bank-badge" id="bank-connected-badge" data-state="connected">Conectado</span>
+          </div>
+          <div id="bank-account-details"></div>
+          <div class="bank-actions">
+            <button type="button" class="btn-secondary" id="bank-refresh">Actualizar</button>
+            <button type="button" class="btn-secondary" id="bank-movements">Ver movimientos</button>
+            <button type="button" class="bank-clear" id="bank-logout">Cerrar sesión bancaria</button>
+          </div>
+          <div class="bank-history" id="bank-movements-list"></div>
+        </article>
       </div>
     </section>
 
