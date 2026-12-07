@@ -3,6 +3,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const bankApi = require('../services/bank-api');
+const { isSameOrigin } = require('../services/request-origin');
 
 const router = express.Router();
 const mutationLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -19,11 +20,7 @@ function readBankCookies(req) {
 }
 
 function requireSameOrigin(req, res, next) {
-  if (!req.get('origin')) return res.status(403).json({ success: false, message: 'Origen no autorizado.' });
-  try {
-    const expected = new URL(process.env.PUBLIC_BASE_URL || `http://${req.get('host')}`).origin;
-    if (new URL(req.get('origin')).origin !== expected) return res.status(403).json({ success: false, message: 'Origen no autorizado.' });
-  } catch { return res.status(403).json({ success: false, message: 'Origen no autorizado.' }); }
+  if (!isSameOrigin(req)) return res.status(403).json({ success: false, message: 'Origen no autorizado.' });
   return next();
 }
 

@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const bankApi = require('../services/bank-api');
+const { isSameOrigin } = require('../services/request-origin');
 
 test('Banco KIKE auth proxy uses the configured HTTPS API and server-side origin', async t => {
   process.env.NODE_ENV = 'test';
@@ -53,6 +54,26 @@ test('bank authentication POST requests are not retried after an ambiguous failu
     body: { accountNumber: '1234567890', password: 'secret-test-password' }
   }));
   assert.equal(calls, 1);
+});
+
+test('bank auth origin validation supports HTTPS proxy and configured origins', () => {
+  const previousPublicBaseUrl = process.env.PUBLIC_BASE_URL;
+  const req = origin => ({
+    protocol: 'https',
+    get: name => ({ host: 'taberna-pzxn.onrender.com', origin })[name]
+  });
+
+  try {
+    delete process.env.PUBLIC_BASE_URL;
+    assert.equal(isSameOrigin(req('https://taberna-pzxn.onrender.com')), true);
+    assert.equal(isSameOrigin(req('https://attacker.example')), false);
+
+    process.env.PUBLIC_BASE_URL = 'https://taberna.example/';
+    assert.equal(isSameOrigin(req('https://taberna.example')), true);
+  } finally {
+    if (previousPublicBaseUrl === undefined) delete process.env.PUBLIC_BASE_URL;
+    else process.env.PUBLIC_BASE_URL = previousPublicBaseUrl;
+  }
 });
 
 test('bank API configuration requires HTTPS in production', () => {
