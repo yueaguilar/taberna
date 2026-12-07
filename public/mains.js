@@ -593,10 +593,13 @@ function escapeBank(value) {
 }
 
 async function bankApi(path, options = {}) {
+  const { body, headers: extraHeaders = {}, ...requestOptions } = options;
+  const hasBody = body !== undefined && body !== null;
   const response = await fetch(`/api/bank${path}`, {
+    ...requestOptions,
     credentials: 'same-origin',
-    ...options,
-    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+    headers: { ...(hasBody ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders },
+    ...(hasBody ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {})
   });
   const data = await response.json().catch(() => ({ success: false, message: 'Respuesta bancaria no válida.' }));
   if (!response.ok) throw new Error(data.message || 'No fue posible conectar con Banco KIKE.');
