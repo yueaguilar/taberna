@@ -606,17 +606,28 @@ async function bankApi(path, options = {}) {
 function showBankAccount(session) {
   const user = session.user || {};
   const bankData = session.bankData || null;
+  const accountNumber = String(bankData?.numeroCuenta || '').replace(/\s/g, '');
+  const maskedAccount = /^\d+$/.test(accountNumber)
+    ? `${'•'.repeat(Math.max(0, accountNumber.length - 4))}${accountNumber.slice(-4)}`
+    : '';
+  const balance = Number(bankData?.saldo);
+  const hasBalance = bankData?.saldo !== null && bankData?.saldo !== undefined
+    && bankData.saldo !== '' && Number.isFinite(balance);
   bankLoginCard.hidden = true;
   bankAccountCard.hidden = false;
   document.getElementById('bank-account-details').innerHTML = `
     <p><strong>${escapeBank(user.fullname || 'Cliente Banco KIKE')}</strong></p>
-    ${bankData ? `<p class="bank-muted">Cuenta: ${escapeBank(bankData.numeroCuenta)}</p><p class="bank-muted">Saldo disponible: $${Number(bankData.saldo).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>` : '<p class="bank-muted">Sesión bancaria activa.</p>'}`;
+    ${bankData ? `${maskedAccount ? `<p class="bank-muted">Cuenta: ${escapeBank(maskedAccount)}</p>` : ''}${hasBalance ? `<p class="bank-muted">Saldo disponible: $${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>` : ''}` : '<p class="bank-muted">Sesión bancaria activa.</p>'}`;
 }
 
 async function loadBankSession() {
   try {
     const session = await bankApi('/auth/me');
     if (session.success) showBankAccount(session);
+    else {
+      bankLoginCard.hidden = false;
+      bankAccountCard.hidden = true;
+    }
   } catch (_) {
     bankLoginCard.hidden = false;
     bankAccountCard.hidden = true;
@@ -636,15 +647,24 @@ bankLoginForm?.addEventListener('submit', async event => {
   bankLoginResult.textContent = 'Conectando con Banco KIKE…';
   try {
     const result = await bankApi('/auth/login', { method: 'POST', body: { accountNumber, password } });
-    if (!result.requiresVerification) throw new Error(result.message || 'Banco KIKE no solicitó la verificación esperada.');
-    bankLoginCredentials = { accountNumber, password };
     document.getElementById('bank-password').value = '';
-    document.getElementById('bank-phone-hint').textContent = `Código SMS enviado a ${result.phoneHint || 'tu teléfono registrado'}.`;
-    bankLoginForm.hidden = true;
-    bankVerificationResult.textContent = '';
-    bankVerificationDialog.showModal();
-    document.getElementById('bank-code').focus();
-    bankLoginResult.textContent = '';
+    if (result.requiresVerification === true) {
+      bankLoginCredentials = { accountNumber, password };
+      document.getElementById('bank-phone-hint').textContent = `Código SMS enviado a ${result.phoneHint || 'tu teléfono registrado'}.`;
+      bankLoginForm.hidden = true;
+      bankVerificationResult.textContent = '';
+      bankVerificationDialog.showModal();
+      document.getElementById('bank-code').focus();
+      bankLoginResult.textContent = '';
+    } else if (result.success === true) {
+      const session = await bankApi('/auth/me');
+      if (!session.success) throw new Error(session.message || 'No fue posible confirmar la sesión bancaria.');
+      bankLoginForm.reset();
+      showBankAccount(session);
+      bankLoginResult.textContent = '';
+    } else {
+      throw new Error(result.message || 'Banco KIKE no pudo completar el inicio de sesión.');
+    }
   } catch (error) {
     bankLoginResult.textContent = error.message;
   } finally { submit.disabled = false; }
@@ -655,13 +675,19 @@ bankVerificationForm?.addEventListener('submit', async event => {
   if (!bankLoginCredentials) return;
   const code = document.getElementById('bank-code').value.trim();
   if (!/^\d{6}$/.test(code)) { bankVerificationResult.textContent = 'Ingresa el código SMS de 6 dígitos.'; return; }
+  const submit = bankVerificationForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
   bankVerificationResult.textContent = 'Verificando código…';
   try {
     const session = await bankApi('/auth/login/verify', { method: 'POST', body: { ...bankLoginCredentials, code } });
     document.getElementById('bank-code').value = '';
+    if (!session.success) throw new Error(session.message || 'Banco KIKE no pudo confirmar la sesión.');
     bankVerificationDialog.close();
     showBankAccount(session);
-  } catch (error) { bankVerificationResult.textContent = error.message; }
+  } catch (error) {
+    document.getElementById('bank-code').value = '';
+    bankVerificationResult.textContent = error.message;
+  } finally { submit.disabled = false; }
 });
 
 document.getElementById('bank-login-back')?.addEventListener('click', () => {

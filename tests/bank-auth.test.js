@@ -32,6 +32,29 @@ test('Banco KIKE auth proxy uses the configured HTTPS API and server-side origin
   assert.equal(result.data.requiresVerification, true);
 });
 
+test('bank authentication POST requests are not retried after an ambiguous failure', async t => {
+  process.env.NODE_ENV = 'test';
+  process.env.PUBLIC_BASE_URL = 'https://taberna.example';
+  process.env.BANK_API_BASE_URL = 'https://banco.example';
+  const originalFetch = global.fetch;
+  t.after(() => { global.fetch = originalFetch; });
+
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify({ message: 'temporary failure' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json' }
+    });
+  };
+
+  await assert.rejects(bankApi.request('/api/auth/login', {
+    method: 'POST',
+    body: { accountNumber: '1234567890', password: 'secret-test-password' }
+  }));
+  assert.equal(calls, 1);
+});
+
 test('bank API configuration requires HTTPS in production', () => {
   process.env.NODE_ENV = 'production';
   process.env.BANK_API_BASE_URL = 'http://banco.example';

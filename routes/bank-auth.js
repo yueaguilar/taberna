@@ -29,7 +29,7 @@ function requireSameOrigin(req, res, next) {
 
 function cookieOptions(maxAge) {
   const secure = process.env.NODE_ENV === 'production';
-  return { httpOnly: true, secure, sameSite: secure ? 'None' : 'Lax', path: '/', ...(maxAge ? { maxAge } : {}) };
+  return { httpOnly: true, secure, sameSite: 'Strict', path: '/', ...(maxAge ? { maxAge } : {}) };
 }
 
 function setBankCookies(res, cookies) {

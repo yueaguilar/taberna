@@ -10,7 +10,7 @@ function configuration() {
   return { baseUrl: baseUrl.origin, publicOrigin: new URL(process.env.PUBLIC_BASE_URL || 'http://localhost:3000').origin };
 }
 
-async function request(path, { method = 'GET', body, bankCookies = [], attempts = 2 } = {}) {
+async function request(path, { method = 'GET', body, bankCookies = [], attempts = method === 'GET' ? 2 : 1 } = {}) {
   const { baseUrl, publicOrigin } = configuration();
   let lastError;
   for (let attempt = 0; attempt < attempts; attempt++) {
